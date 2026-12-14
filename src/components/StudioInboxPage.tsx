@@ -407,6 +407,25 @@ export function StudioInboxPage({ onNavigate }: StudioInboxPageProps) {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
+              onClick={() =>
+                handleCopy('direct-inbox-url', `${window.location.origin}/inbox`)
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#D4CFC3] hover:border-[#D96214] bg-white text-xs font-medium text-[#1C1B18] hover:text-[#D96214] whitespace-nowrap transition-colors cursor-pointer"
+            >
+              {copiedKey === 'direct-inbox-url' ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#15803D]" />
+                  <span>Link Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Direct Link</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => onNavigate('/contact')}
               className="px-4 py-2 rounded-lg border border-[#D4CFC3] hover:border-[#1C1B18] bg-white text-xs font-medium text-[#1C1B18] whitespace-nowrap transition-colors cursor-pointer"
             >

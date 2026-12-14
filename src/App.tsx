@@ -6,6 +6,7 @@ import {
   Compass,
   Film,
   Image as ImageIcon,
+  Inbox,
   Layers,
   Menu,
   Search,
@@ -27,6 +28,7 @@ import type { StudioRoute } from './components/AboutStudioPage';
 import { CadBlueprintPreview } from './components/CadBlueprintPreview';
 import { InteractiveClayCompare } from './components/InteractiveClayCompare';
 import { ResilientImage } from './components/ResilientImage';
+import { ScrollInquiryPrompt } from './components/ScrollInquiryPrompt';
 import { getOptimizedThumbUrl } from './utils/media';
 
 const AboutStudioPage = lazy(() =>
@@ -374,8 +376,24 @@ export default function App() {
               })}
             </nav>
 
-            {/* Zone 3: 1 Primary Action -> Separate Business Inquiry Page */}
-            <div className="flex items-center gap-3 shrink-0">
+            {/* Zone 3: Primary Action + Direct Owner Inbox Shortcut */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <a
+                href="/inbox"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo('/inbox');
+                }}
+                title="Owner Inbox (/inbox)"
+                aria-label="Open Owner Inbox"
+                className={`hidden sm:inline-flex items-center justify-center p-2 rounded-lg border transition-colors cursor-pointer ${
+                  route === '/inbox'
+                    ? 'border-[#D96214] bg-[#D96214]/10 text-[#D96214]'
+                    : 'border-[#DFDAD0] bg-white hover:border-[#D96214] text-[#363430] hover:text-[#D96214]'
+                }`}
+              >
+                <Inbox className="w-4 h-4" />
+              </a>
               <button
                 type="button"
                 onClick={() => navigateTo('/contact')}
@@ -399,6 +417,7 @@ export default function App() {
               {[
                 ...navItems,
                 { label: 'Business Inquiry', route: '/contact' as StudioRoute },
+                { label: 'Owner Inbox', route: '/inbox' as StudioRoute },
               ].map((item) => (
                 <button
                   key={item.route}
@@ -992,6 +1011,12 @@ export default function App() {
             />
           </Suspense>
         )}
+
+        <ScrollInquiryPrompt
+          currentRoute={route}
+          isModalOpen={Boolean(inspectedProject)}
+          onContactNow={() => navigateTo('/contact')}
+        />
       </div>
     </MotionConfig>
   );
