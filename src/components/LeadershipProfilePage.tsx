@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Check, Copy, ExternalLink, Layers } from 'lucide-react';
 import { STUDIO_LOGO_URL, type StudioFounder } from '../data/studioData';
-import { getOptimizedThumbUrl } from '../utils/media';
 import type { StudioRoute } from './AboutStudioPage';
+import { ResilientImage } from './ResilientImage';
 
 interface LeadershipProfilePageProps {
   profile: StudioFounder;
@@ -12,7 +12,6 @@ interface LeadershipProfilePageProps {
 
 export function LeadershipProfilePage({ profile, onNavigate }: LeadershipProfilePageProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [avatarError, setAvatarError] = useState(false);
 
   const handleCopy = async (token: string, value: string) => {
     try {
@@ -39,14 +38,16 @@ export function LeadershipProfilePage({ profile, onNavigate }: LeadershipProfile
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="flex items-center gap-5">
-              {resolvedAvatar && !avatarError ? (
-                <img
-                  src={getOptimizedThumbUrl(resolvedAvatar) || resolvedAvatar}
+              {resolvedAvatar ? (
+                <ResilientImage
+                  src={resolvedAvatar}
                   alt={profile.name}
-                  referrerPolicy="no-referrer"
-                  decoding="async"
-                  onError={() => setAvatarError(true)}
                   className={`w-24 h-24 rounded-full object-cover ${profile.avatarObjectClass || 'object-top'} border border-[#D96214]/45 shrink-0 shadow-xs`}
+                  fallback={
+                    <div className="w-24 h-24 rounded-full border border-[#D96214]/50 bg-[#F5F1E8] flex items-center justify-center font-serif text-3xl text-[#D96214] shrink-0">
+                      {profile.brandName.slice(0, 2)}
+                    </div>
+                  }
                 />
               ) : (
                 <div className="w-24 h-24 rounded-full border border-[#D96214]/50 bg-[#F5F1E8] flex items-center justify-center font-serif text-3xl text-[#D96214] shrink-0">

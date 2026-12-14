@@ -9,8 +9,8 @@ import {
   STUDIO_SERVICES,
 } from '../data/studioData';
 import { INQUIRY_CONSTRAINTS, createStudioInquiry } from '../firebase';
-import { getOptimizedThumbUrl } from '../utils/media';
 import type { StudioRoute } from './AboutStudioPage';
+import { ResilientImage } from './ResilientImage';
 
 interface ContactInquiryPageProps {
   initialService?: string;
@@ -23,7 +23,6 @@ export function ContactInquiryPage({
   initialNotes,
   onNavigate,
 }: ContactInquiryPageProps) {
-  const [logoError, setLogoError] = useState(false);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   const [briefName, setBriefName] = useState('');
@@ -123,20 +122,16 @@ export function ContactInquiryPage({
           >
             <div className="rounded-2xl border border-[#E2DDD2] bg-white p-6 shadow-xs">
               <div className="flex items-center gap-4">
-                {!logoError ? (
-                  <img
-                    src={getOptimizedThumbUrl(STUDIO_LOGO_URL) || STUDIO_LOGO_URL}
-                    alt="MUTTEX STUDIO official emblem"
-                    referrerPolicy="no-referrer"
-                    decoding="async"
-                    onError={() => setLogoError(true)}
-                    className="w-16 h-16 rounded-full object-cover border border-[#D8D2C5]"
-                  />
-                ) : (
-                  <div className="w-16 h-16 rounded-full border border-[#D96214] bg-[#F5F1E8] flex items-center justify-center font-serif text-2xl text-[#D96214]">
-                    M
-                  </div>
-                )}
+                <ResilientImage
+                  src={STUDIO_LOGO_URL}
+                  alt="MUTTEX STUDIO official emblem"
+                  className="w-16 h-16 rounded-full object-cover border border-[#D8D2C5]"
+                  fallback={
+                    <div className="w-16 h-16 rounded-full border border-[#D96214] bg-[#F5F1E8] flex items-center justify-center font-serif text-2xl text-[#D96214]">
+                      M
+                    </div>
+                  }
+                />
                 <div>
                   <p className="text-base font-semibold text-[#1C1B18]">Studio Inquiries Desk</p>
                   <button

@@ -9,7 +9,7 @@ import {
   STUDIO_MANIFEST,
   STUDIO_SERVICES,
 } from '../data/studioData';
-import { getOptimizedThumbUrl } from '../utils/media';
+import { ResilientImage } from './ResilientImage';
 
 export type StudioRoute = '/' | '/work' | '/about' | '/founder' | '/co-founder' | '/contact' | '/inbox';
 
@@ -19,7 +19,6 @@ interface AboutStudioPageProps {
 
 export function AboutStudioPage({ onNavigate }: AboutStudioPageProps) {
   const [activePipelineStep, setActivePipelineStep] = useState(0);
-  const [logoError, setLogoError] = useState(false);
 
   const activeStage = PIPELINE_STAGES[activePipelineStep];
 
@@ -56,20 +55,16 @@ export function AboutStudioPage({ onNavigate }: AboutStudioPageProps) {
             className="lg:col-span-4 rounded-2xl border border-[#E2DDD2] bg-white p-7 space-y-6 shadow-xs"
           >
             <div className="flex items-center gap-4">
-              {!logoError ? (
-                <img
-                  src={getOptimizedThumbUrl(STUDIO_LOGO_URL) || STUDIO_LOGO_URL}
-                  alt="MUTTEX STUDIO emblem"
-                  referrerPolicy="no-referrer"
-                  decoding="async"
-                  onError={() => setLogoError(true)}
-                  className="w-16 h-16 rounded-full object-cover border border-[#D8D2C5] shrink-0"
-                />
-              ) : (
-                <div className="w-16 h-16 rounded-full border border-[#D96214] bg-[#F5F1E8] flex items-center justify-center font-serif text-2xl text-[#D96214]">
-                  M
-                </div>
-              )}
+              <ResilientImage
+                src={STUDIO_LOGO_URL}
+                alt="MUTTEX STUDIO emblem"
+                className="w-16 h-16 rounded-full object-cover border border-[#D8D2C5] shrink-0"
+                fallback={
+                  <div className="w-16 h-16 rounded-full border border-[#D96214] bg-[#F5F1E8] flex items-center justify-center font-serif text-2xl text-[#D96214]">
+                    M
+                  </div>
+                }
+              />
               <div>
                 <p className="font-semibold text-lg text-[#1C1B18]">MUTTEX STUDIO</p>
                 <p className="text-xs text-[#6E6B62]">Independent Creative Production</p>

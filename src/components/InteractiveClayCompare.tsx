@@ -91,7 +91,7 @@ export function InteractiveClayCompare({
             src={bottomSrc}
             alt={`${title} - ${bottomLabel}`}
             draggable={false}
-            referrerPolicy="no-referrer"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-contain bg-[#181817] pointer-events-none"
           />
 
@@ -104,7 +104,7 @@ export function InteractiveClayCompare({
               src={frontSrc}
               alt={`${title} - ${frontLabel}`}
               draggable={false}
-              referrerPolicy="no-referrer"
+              decoding="async"
               className="w-full h-full object-contain bg-[#181817]"
             />
           </div>
@@ -158,7 +158,7 @@ export function InteractiveClayCompare({
               src={frontSrc}
               alt={`${title} - ${frontLabel}`}
               draggable={false}
-              referrerPolicy="no-referrer"
+              decoding="async"
               className="w-full h-full object-contain pointer-events-none"
             />
             <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#1C1B18]/85 border border-white/15 text-[10px] font-mono text-[#FAF7F0]">
@@ -176,7 +176,7 @@ export function InteractiveClayCompare({
               src={bottomSrc}
               alt={`${title} - ${bottomLabel}`}
               draggable={false}
-              referrerPolicy="no-referrer"
+              decoding="async"
               className="w-full h-full object-contain pointer-events-none"
             />
             <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-[#1C1B18]/85 border border-white/15 text-[10px] font-mono text-[#FAF7F0]">

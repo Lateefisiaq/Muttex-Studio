@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import type { StudioProject } from '../data/studioData';
 import { getOptimizedThumbUrl } from '../utils/media';
+import { ResilientImage } from './ResilientImage';
 
 interface ProjectInspectorModalProps {
   project: StudioProject | null;
@@ -53,11 +54,9 @@ export function ProjectInspectorModal({
                 className="w-full h-full object-contain bg-[#191816]"
               />
             ) : (
-              <img
-                src={getOptimizedThumbUrl(project.mediaSrc) || project.mediaSrc}
+              <ResilientImage
+                src={project.mediaSrc}
                 alt={project.title}
-                referrerPolicy="no-referrer"
-                decoding="async"
                 className="w-full h-full object-contain bg-[#F3EFE6]"
               />
             ))}

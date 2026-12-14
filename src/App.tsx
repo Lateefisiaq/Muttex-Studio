@@ -26,6 +26,7 @@ import {
 import type { StudioRoute } from './components/AboutStudioPage';
 import { CadBlueprintPreview } from './components/CadBlueprintPreview';
 import { InteractiveClayCompare } from './components/InteractiveClayCompare';
+import { ResilientImage } from './components/ResilientImage';
 import { getOptimizedThumbUrl } from './utils/media';
 
 const AboutStudioPage = lazy(() =>
@@ -49,6 +50,7 @@ const StudioInboxPage = lazy(() =>
 );
 
 const INITIAL_SECTION_ITEMS = 9;
+const LOAD_MORE_STEP = 18;
 
 const CATEGORIES: ProjectCategory[] = [
   'All Sections',
@@ -162,11 +164,8 @@ export default function App() {
   // Mobile nav drawer
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Logo & card image fallback guards
-  const [logoError, setLogoError] = useState(false);
-  const [fallbackToOriginalIds, setFallbackToOriginalIds] = useState<Record<string, boolean>>({});
-  const [brokenImageIds, setBrokenImageIds] = useState<Record<string, boolean>>({});
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
+  // Progressive section display counts (prevents connection bursts on large sections)
+  const [sectionVisibleCounts, setSectionVisibleCounts] = useState<Record<string, number>>({});
 
   // Pre-filled brief parameters when coming from "Request Similar Asset"
   const [inquiryInitialService, setInquiryInitialService] = useState<string | undefined>(undefined);
@@ -229,12 +228,8 @@ export default function App() {
   };
 
   const renderProjectCard = (project: StudioProject) => {
-    const showImage =
-      project.mediaType === 'image' && Boolean(project.mediaSrc) && !brokenImageIds[project.id];
+    const showImage = project.mediaType === 'image' && Boolean(project.mediaSrc);
     const showVideo = project.mediaType === 'video' && Boolean(project.mediaSrc);
-    const thumbSrc = fallbackToOriginalIds[project.id]
-      ? project.mediaSrc
-      : getOptimizedThumbUrl(project.mediaSrc) || project.mediaSrc;
     const videoPoster =
       getOptimizedThumbUrl(project.posterSrc || project.mediaSrc) || project.posterSrc;
 
@@ -263,19 +258,10 @@ export default function App() {
               className="w-full h-full block cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D96214]"
               aria-label={`Inspect ${project.title}`}
             >
-              <img
-                src={thumbSrc}
+              <ResilientImage
+                src={project.mediaSrc}
                 alt={project.title}
-                referrerPolicy="no-referrer"
                 loading="lazy"
-                decoding="async"
-                onError={() => {
-                  if (!fallbackToOriginalIds[project.id]) {
-                    setFallbackToOriginalIds((prev) => ({ ...prev, [project.id]: true }));
-                  } else {
-                    setBrokenImageIds((prev) => ({ ...prev, [project.id]: true }));
-                  }
-                }}
                 className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
               />
             </button>
@@ -444,12 +430,11 @@ export default function App() {
                 <section className="relative overflow-hidden border-b border-[#E2DDD2] bg-[#FAF7F0]">
                   {/* Dimmed Studio Architectural 3D Render Backdrop */}
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                    <img
-                      src={getOptimizedThumbUrl('/assets/aistudio/brainstorm-studio-5_7029b9b5.jpg')}
+                    <ResilientImage
+                      src="/assets/aistudio/brainstorm-studio-5_7029b9b5.jpg"
                       alt=""
-                      referrerPolicy="no-referrer"
-                      decoding="async"
                       fetchPriority="high"
+                      showRetryOnFailure={false}
                       className="w-full h-full object-cover object-center opacity-35 saturate-[0.75]"
                     />
                     <div
@@ -472,21 +457,17 @@ export default function App() {
                       >
                         <div>
                           <div className="flex items-center gap-4">
-                            {!logoError ? (
-                              <img
-                                src={getOptimizedThumbUrl(STUDIO_LOGO_URL) || STUDIO_LOGO_URL}
-                                alt="MUTTEX STUDIO official emblem"
-                                referrerPolicy="no-referrer"
-                                decoding="async"
-                                fetchPriority="high"
-                                onError={() => setLogoError(true)}
-                                className="w-16 h-16 rounded-full object-cover border border-[#D8D2C5] shrink-0 animate-ambient-float shadow-xs"
-                              />
-                            ) : (
-                              <div className="w-16 h-16 rounded-full border border-[#D96214]/60 bg-[#F2EFE8] flex items-center justify-center font-serif text-2xl text-[#D96214] shrink-0">
-                                M
-                              </div>
-                            )}
+                            <ResilientImage
+                              src={STUDIO_LOGO_URL}
+                              alt="MUTTEX STUDIO official emblem"
+                              fetchPriority="high"
+                              className="w-16 h-16 rounded-full object-cover border border-[#D8D2C5] shrink-0 animate-ambient-float shadow-xs"
+                              fallback={
+                                <div className="w-16 h-16 rounded-full border border-[#D96214]/60 bg-[#F2EFE8] flex items-center justify-center font-serif text-2xl text-[#D96214] shrink-0">
+                                  M
+                                </div>
+                              }
+                            />
                             <div>
                               <p className="text-xs font-mono text-[#D96214] tracking-wider uppercase">
                                 Independent Creative Production Studio
@@ -575,11 +556,9 @@ export default function App() {
                               className="w-full h-full object-cover"
                             />
                           ) : activeHeroItem.kind === 'image' ? (
-                            <img
-                              src={getOptimizedThumbUrl(activeHeroItem.src) || activeHeroItem.src}
+                            <ResilientImage
+                              src={activeHeroItem.src}
                               alt={activeHeroItem.caption}
-                              referrerPolicy="no-referrer"
-                              decoding="async"
                               className="w-full h-full object-cover"
                             />
                           ) : (
@@ -702,15 +681,10 @@ export default function App() {
                           </div>
                           <div className="mt-3 flex items-center gap-3">
                             {FOUNDER_PROFILE.avatarUrl && (
-                              <img
-                                src={
-                                  getOptimizedThumbUrl(FOUNDER_PROFILE.avatarUrl) ||
-                                  FOUNDER_PROFILE.avatarUrl
-                                }
+                              <ResilientImage
+                                src={FOUNDER_PROFILE.avatarUrl}
                                 alt={FOUNDER_PROFILE.name}
-                                referrerPolicy="no-referrer"
                                 loading="lazy"
-                                decoding="async"
                                 className={`w-10 h-10 rounded-full object-cover ${FOUNDER_PROFILE.avatarObjectClass || 'object-top'} border border-[#D96214]/40 shrink-0`}
                               />
                             )}
@@ -739,15 +713,10 @@ export default function App() {
                           </div>
                           <div className="mt-3 flex items-center gap-3">
                             {CO_FOUNDER_PROFILE.avatarUrl && (
-                              <img
-                                src={
-                                  getOptimizedThumbUrl(CO_FOUNDER_PROFILE.avatarUrl) ||
-                                  CO_FOUNDER_PROFILE.avatarUrl
-                                }
+                              <ResilientImage
+                                src={CO_FOUNDER_PROFILE.avatarUrl}
                                 alt={CO_FOUNDER_PROFILE.name}
-                                referrerPolicy="no-referrer"
                                 loading="lazy"
-                                decoding="async"
                                 className="w-10 h-10 rounded-full object-cover object-top border border-[#D96214]/40 shrink-0"
                               />
                             )}
@@ -862,13 +831,12 @@ export default function App() {
                       </div>
                     ) : (
                       visibleSections.map((section) => {
-                        const isExpanded =
-                          Boolean(query) ||
-                          Boolean(expandedSections[section.id]);
-                        const itemsToShow = isExpanded
-                          ? section.items
-                          : section.items.slice(0, INITIAL_SECTION_ITEMS);
-                        const remaining = section.items.length - itemsToShow.length;
+                        const visibleLimit = query
+                          ? section.items.length
+                          : sectionVisibleCounts[section.id] || INITIAL_SECTION_ITEMS;
+                        const itemsToShow = section.items.slice(0, visibleLimit);
+                        const remaining = Math.max(0, section.items.length - itemsToShow.length);
+                        const nextBatch = Math.min(LOAD_MORE_STEP, remaining);
 
                         return (
                           <div key={section.id} className="pt-8 border-t border-[#E2DDD2]">
@@ -893,19 +861,33 @@ export default function App() {
                             </div>
 
                             {remaining > 0 && (
-                              <div className="mt-7 flex justify-center">
+                              <div className="mt-7 flex flex-wrap justify-center gap-3">
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    setExpandedSections((prev) => ({
+                                    setSectionVisibleCounts((prev) => ({
                                       ...prev,
-                                      [section.id]: true,
+                                      [section.id]: visibleLimit + LOAD_MORE_STEP,
                                     }))
                                   }
                                   className="px-5 py-2.5 rounded-lg border border-[#D4CFC3] hover:border-[#D96214] bg-white text-xs font-semibold text-[#1C1B18] hover:text-[#D96214] transition-colors cursor-pointer"
                                 >
-                                  Load {remaining} More {section.title} Items
+                                  Load {nextBatch} More ({remaining} left)
                                 </button>
+                                {remaining > LOAD_MORE_STEP && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSectionVisibleCounts((prev) => ({
+                                        ...prev,
+                                        [section.id]: section.items.length,
+                                      }))
+                                    }
+                                    className="px-4 py-2.5 rounded-lg border border-[#E2DDD2] hover:border-[#1C1B18] bg-[#F2EFE8] text-xs font-medium text-[#57554E] hover:text-[#1C1B18] transition-colors cursor-pointer"
+                                  >
+                                    Show All {section.items.length}
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>
