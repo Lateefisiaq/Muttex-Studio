@@ -66,6 +66,8 @@ export interface StudioFounder {
   discord: string;
   xHandle?: string;
   xUrl?: string;
+  whatsappHandle?: string;
+  whatsappUrl?: string;
   linkedinHandle?: string;
   linkedinUrl?: string;
   facebookUrl: string | null;
@@ -133,6 +135,8 @@ export const FOUNDER_PROFILE: StudioFounder = {
   discord: 'muttexandros',
   xHandle: '@Muttex_Andros',
   xUrl: 'https://x.com/Muttex_Andros',
+  whatsappHandle: 'Muttex_Andros',
+  whatsappUrl: 'https://wa.me/Muttex_Andros',
   facebookUrl: 'https://www.facebook.com/profile.php?id=61580175878039',
   bioParagraphs: [
     'I am the creative mind behind Muttex Studio, with a strong interest in digital artistry, 3D production, and the technical processes that turn ideas into finished visual creations.',

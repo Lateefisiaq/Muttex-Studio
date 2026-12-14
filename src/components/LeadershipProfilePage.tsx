@@ -201,6 +201,35 @@ export function LeadershipProfilePage({ profile, onNavigate }: LeadershipProfile
                   </div>
                 )}
 
+                {profile.whatsappHandle && profile.whatsappUrl && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#6E6B62]">WhatsApp</span>
+                    <div className="inline-flex items-center gap-2">
+                      <a
+                        href={profile.whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-[#1C1B18] hover:text-[#D96214] transition-colors"
+                      >
+                        <span>{profile.whatsappHandle}</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                      <button
+                        type="button"
+                        aria-label={`Copy ${profile.name} WhatsApp link`}
+                        onClick={() => handleCopy('whatsapp', profile.whatsappUrl!)}
+                        className="text-[#757168] hover:text-[#D96214] cursor-pointer"
+                      >
+                        {copiedKey === 'whatsapp' ? (
+                          <Check className="w-3.5 h-3.5 text-[#D96214]" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {profile.linkedinUrl && (
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[#6E6B62]">LinkedIn</span>
