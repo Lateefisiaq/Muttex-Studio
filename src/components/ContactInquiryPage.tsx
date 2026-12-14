@@ -185,16 +185,16 @@ export function ContactInquiryPage({
                   <span className="text-[#6E6B62]">Email</span>
                   <span className="font-mono text-[#1C1B18]">{FOUNDER_PROFILE.email}</span>
                 </div>
-                {FOUNDER_PROFILE.xHandle && FOUNDER_PROFILE.xUrl && (
+                {FOUNDER_PROFILE.whatsappHandle && FOUNDER_PROFILE.whatsappUrl && (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#6E6B62]">X (Twitter)</span>
+                    <span className="text-[#6E6B62]">WhatsApp</span>
                     <a
-                      href={FOUNDER_PROFILE.xUrl}
+                      href={FOUNDER_PROFILE.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 font-mono text-[#1C1B18] hover:text-[#D96214]"
                     >
-                      <span>{FOUNDER_PROFILE.xHandle}</span>
+                      <span>{FOUNDER_PROFILE.whatsappHandle}</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
@@ -248,6 +248,20 @@ export function ContactInquiryPage({
                   <span className="text-[#6E6B62]">Discord</span>
                   <span className="font-mono text-[#1C1B18]">{CO_FOUNDER_PROFILE.discord}</span>
                 </div>
+                {CO_FOUNDER_PROFILE.linkedinUrl && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#6E6B62]">LinkedIn</span>
+                    <a
+                      href={CO_FOUNDER_PROFILE.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[#1C1B18] hover:text-[#D96214]"
+                    >
+                      <span>{CO_FOUNDER_PROFILE.linkedinHandle || 'Profile'}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           </motion.div>
