@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "StudioInquiry": {
+      "title": "StudioInquiry",
+      "description": "Business production brief submitted by a prospective client on the MUTTEX STUDIO contact page.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique inquiry reference ID in MTX format.",
+          "minLength": 5,
+          "maxLength": 32,
+          "pattern": "^MTX-[A-Z0-9]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Client full name.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Client work email address for replies.",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "company": {
+          "type": "string",
+          "description": "Studio, label, or company name.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "serviceType": {
+          "type": "string",
+          "description": "Requested production discipline.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "targetFormat": {
+          "type": "string",
+          "description": "Requested asset deliverable format or target engine.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "budget": {
+          "type": "string",
+          "description": "Estimated budget or timeline.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "brief": {
+          "type": "string",
+          "description": "Detailed project requirements and asset scope.",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "description": "Studio triage status.",
+          "enum": ["new", "in_progress", "replied", "archived"]
+        },
+        "ownerNote": {
+          "type": "string",
+          "description": "Private studio response note logged by the owner.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the inquiry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest status or note update."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "company",
+        "serviceType",
+        "targetFormat",
+        "budget",
+        "brief",
+        "status",
+        "ownerNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized studio administrator record for inbox triage.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified administrator email.",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Assigned administrative role.",
+          "enum": ["owner", "cofounder"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/StudioInquiry" },
+      "description": "Client production briefs submitted via /contact. Public create with strict validation; reads, updates, and deletes restricted to verified MUTTEX STUDIO owner."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized studio leadership UIDs permitted to triage inquiries."
+    }
+  }
+}

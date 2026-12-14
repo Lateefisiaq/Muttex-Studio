@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import type { StudioProject } from '../data/studioData';
+import { getOptimizedThumbUrl } from '../utils/media';
 
 interface ProjectInspectorModalProps {
   project: StudioProject | null;
@@ -43,18 +44,20 @@ export function ProjectInspectorModal({
               <video
                 key={project.mediaSrc}
                 src={project.mediaSrc}
-                poster={project.posterSrc}
+                poster={getOptimizedThumbUrl(project.posterSrc || project.mediaSrc)}
                 controls
                 autoPlay
                 loop
                 playsInline
+                preload="metadata"
                 className="w-full h-full object-contain bg-[#191816]"
               />
             ) : (
               <img
-                src={project.mediaSrc}
+                src={getOptimizedThumbUrl(project.mediaSrc) || project.mediaSrc}
                 alt={project.title}
                 referrerPolicy="no-referrer"
+                decoding="async"
                 className="w-full h-full object-contain bg-[#F3EFE6]"
               />
             ))}

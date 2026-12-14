@@ -8,6 +8,8 @@ import {
   STUDIO_LOGO_URL,
   STUDIO_SERVICES,
 } from '../data/studioData';
+import { INQUIRY_CONSTRAINTS, createStudioInquiry } from '../firebase';
+import { getOptimizedThumbUrl } from '../utils/media';
 import type { StudioRoute } from './AboutStudioPage';
 
 interface ContactInquiryPageProps {
@@ -59,35 +61,32 @@ export function ContactInquiryPage({
     setBriefSuccessId(null);
 
     try {
-      const res = await fetch('/api/inquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: briefName,
-          email: briefEmail,
-          company: briefCompany,
-          service: briefService,
-          targetFormat: briefFormat,
-          budget: briefBudget,
-          brief: briefNotes,
-        }),
+      const result = await createStudioInquiry({
+        name: briefName,
+        email: briefEmail,
+        company: briefCompany,
+        serviceType: briefService,
+        targetFormat: briefFormat,
+        budget: briefBudget,
+        brief: briefNotes,
       });
-      const data = (await res.json()) as {
-        error?: string;
-        inquiry?: { id: string };
-      };
-      if (!res.ok) {
-        setBriefError(data.error || 'Could not submit project brief.');
-        return;
-      }
-      setBriefSuccessId(data.inquiry?.id || 'CONFIRMED');
+      setBriefSuccessId(result.id);
       setBriefName('');
       setBriefEmail('');
       setBriefCompany('');
       setBriefBudget('');
       setBriefNotes('');
-    } catch {
-      setBriefError('Network error while submitting inquiry.');
+    } catch (error) {
+      let message = 'Could not submit project brief. Please check your details and try again.';
+      if (error instanceof Error) {
+        try {
+          const parsed = JSON.parse(error.message) as { error?: string };
+          message = parsed.error || error.message;
+        } catch {
+          message = error.message;
+        }
+      }
+      setBriefError(message);
     } finally {
       setBriefSubmitting(false);
     }
@@ -126,9 +125,10 @@ export function ContactInquiryPage({
               <div className="flex items-center gap-4">
                 {!logoError ? (
                   <img
-                    src={STUDIO_LOGO_URL}
+                    src={getOptimizedThumbUrl(STUDIO_LOGO_URL) || STUDIO_LOGO_URL}
                     alt="MUTTEX STUDIO official emblem"
                     referrerPolicy="no-referrer"
+                    decoding="async"
                     onError={() => setLogoError(true)}
                     className="w-16 h-16 rounded-full object-cover border border-[#D8D2C5]"
                   />
@@ -152,6 +152,17 @@ export function ContactInquiryPage({
                     )}
                   </button>
                 </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-[#ECE8DF] flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#6E6B62]">Studio Owner</span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/inbox')}
+                  className="inline-flex items-center gap-1 font-medium text-[#1C1B18] hover:text-[#D96214] transition-colors cursor-pointer"
+                >
+                  <span>Open Owner Inbox</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
@@ -263,6 +274,8 @@ export function ContactInquiryPage({
                   id="brief-name"
                   type="text"
                   required
+                  minLength={INQUIRY_CONSTRAINTS.nameMin}
+                  maxLength={INQUIRY_CONSTRAINTS.nameMax}
                   value={briefName}
                   onChange={(e) => setBriefName(e.target.value)}
                   placeholder="Alex Morgan"
@@ -277,6 +290,7 @@ export function ContactInquiryPage({
                   id="brief-email"
                   type="email"
                   required
+                  maxLength={INQUIRY_CONSTRAINTS.emailMax}
                   value={briefEmail}
                   onChange={(e) => setBriefEmail(e.target.value)}
                   placeholder="alex@studio.com"
@@ -293,6 +307,7 @@ export function ContactInquiryPage({
                 <input
                   id="brief-company"
                   type="text"
+                  maxLength={INQUIRY_CONSTRAINTS.companyMax}
                   value={briefCompany}
                   onChange={(e) => setBriefCompany(e.target.value)}
                   placeholder="Studio or Startup Name"
@@ -326,6 +341,7 @@ export function ContactInquiryPage({
                 <input
                   id="brief-format"
                   type="text"
+                  maxLength={INQUIRY_CONSTRAINTS.targetFormatMax}
                   value={briefFormat}
                   onChange={(e) => setBriefFormat(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF7F0] border border-[#DFDAD0] focus:border-[#D96214] focus:outline-none text-sm text-[#1C1B18]"
@@ -338,6 +354,7 @@ export function ContactInquiryPage({
                 <input
                   id="brief-budget"
                   type="text"
+                  maxLength={INQUIRY_CONSTRAINTS.budgetMax}
                   value={briefBudget}
                   onChange={(e) => setBriefBudget(e.target.value)}
                   placeholder="e.g. 2 weeks, Hero vehicle + LODs"
@@ -354,6 +371,8 @@ export function ContactInquiryPage({
                 id="brief-notes"
                 rows={5}
                 required
+                minLength={INQUIRY_CONSTRAINTS.briefMin}
+                maxLength={INQUIRY_CONSTRAINTS.briefMax}
                 value={briefNotes}
                 onChange={(e) => setBriefNotes(e.target.value)}
                 placeholder="Describe asset counts, reference style, polycount budget, print dimensions, or creative goals..."

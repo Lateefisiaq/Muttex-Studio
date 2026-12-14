@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { MotionConfig, motion } from 'motion/react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -20,16 +20,35 @@ import {
   STUDIO_LOGO_URL,
   STUDIO_MANIFEST,
   STUDIO_PROJECTS,
-  type MeshPreset,
   type ProjectCategory,
   type StudioProject,
 } from './data/studioData';
-import { AboutStudioPage, type StudioRoute } from './components/AboutStudioPage';
+import type { StudioRoute } from './components/AboutStudioPage';
 import { CadBlueprintPreview } from './components/CadBlueprintPreview';
-import { ContactInquiryPage } from './components/ContactInquiryPage';
 import { InteractiveClayCompare } from './components/InteractiveClayCompare';
-import { LeadershipProfilePage } from './components/LeadershipProfilePage';
-import { ProjectInspectorModal } from './components/ProjectInspectorModal';
+import { getOptimizedThumbUrl } from './utils/media';
+
+const AboutStudioPage = lazy(() =>
+  import('./components/AboutStudioPage').then((m) => ({ default: m.AboutStudioPage }))
+);
+const ContactInquiryPage = lazy(() =>
+  import('./components/ContactInquiryPage').then((m) => ({ default: m.ContactInquiryPage }))
+);
+const LeadershipProfilePage = lazy(() =>
+  import('./components/LeadershipProfilePage').then((m) => ({
+    default: m.LeadershipProfilePage,
+  }))
+);
+const ProjectInspectorModal = lazy(() =>
+  import('./components/ProjectInspectorModal').then((m) => ({
+    default: m.ProjectInspectorModal,
+  }))
+);
+const StudioInboxPage = lazy(() =>
+  import('./components/StudioInboxPage').then((m) => ({ default: m.StudioInboxPage }))
+);
+
+const INITIAL_SECTION_ITEMS = 9;
 
 const CATEGORIES: ProjectCategory[] = [
   'All Sections',
@@ -122,6 +141,7 @@ const VALID_ROUTES: StudioRoute[] = [
   '/founder',
   '/co-founder',
   '/contact',
+  '/inbox',
 ];
 
 function parseRoute(pathname: string): StudioRoute {
@@ -144,7 +164,9 @@ export default function App() {
 
   // Logo & card image fallback guards
   const [logoError, setLogoError] = useState(false);
+  const [fallbackToOriginalIds, setFallbackToOriginalIds] = useState<Record<string, boolean>>({});
   const [brokenImageIds, setBrokenImageIds] = useState<Record<string, boolean>>({});
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
 
   // Pre-filled brief parameters when coming from "Request Similar Asset"
   const [inquiryInitialService, setInquiryInitialService] = useState<string | undefined>(undefined);
@@ -206,31 +228,31 @@ export default function App() {
     navigateTo('/contact');
   };
 
-  const renderProjectCard = (project: StudioProject, index: number) => {
+  const renderProjectCard = (project: StudioProject) => {
     const showImage =
       project.mediaType === 'image' && Boolean(project.mediaSrc) && !brokenImageIds[project.id];
     const showVideo = project.mediaType === 'video' && Boolean(project.mediaSrc);
+    const thumbSrc = fallbackToOriginalIds[project.id]
+      ? project.mediaSrc
+      : getOptimizedThumbUrl(project.mediaSrc) || project.mediaSrc;
+    const videoPoster =
+      getOptimizedThumbUrl(project.posterSrc || project.mediaSrc) || project.posterSrc;
 
     return (
-      <motion.article
+      <article
         key={project.id}
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.12 }}
-        transition={{ duration: 0.36, delay: Math.min(index * 0.05, 0.25) }}
-        whileHover={{ y: -3 }}
-        className="group rounded-2xl border border-[#E2DDD2] bg-white hover:border-[#D96214]/70 transition-all overflow-hidden flex flex-col shadow-xs"
+        className="group rounded-2xl border border-[#E2DDD2] bg-white hover:border-[#D96214]/70 hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col shadow-xs"
       >
         <div className="relative aspect-video w-full border-b border-[#ECE8DF] bg-[#F3EFE6] overflow-hidden">
           {showVideo ? (
             <video
               src={project.mediaSrc}
-              poster={project.posterSrc}
+              poster={videoPoster}
               controls
               muted
               loop
               playsInline
-              preload="metadata"
+              preload="none"
               aria-label={project.title}
               className="w-full h-full object-cover bg-[#191816]"
             />
@@ -242,11 +264,18 @@ export default function App() {
               aria-label={`Inspect ${project.title}`}
             >
               <img
-                src={project.mediaSrc}
+                src={thumbSrc}
                 alt={project.title}
                 referrerPolicy="no-referrer"
                 loading="lazy"
-                onError={() => setBrokenImageIds((prev) => ({ ...prev, [project.id]: true }))}
+                decoding="async"
+                onError={() => {
+                  if (!fallbackToOriginalIds[project.id]) {
+                    setFallbackToOriginalIds((prev) => ({ ...prev, [project.id]: true }));
+                  } else {
+                    setBrokenImageIds((prev) => ({ ...prev, [project.id]: true }));
+                  }
+                }}
                 className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
               />
             </button>
@@ -304,7 +333,7 @@ export default function App() {
             </span>
           </div>
         </button>
-      </motion.article>
+      </article>
     );
   };
 
@@ -400,25 +429,27 @@ export default function App() {
           )}
         </header>
 
-        {/* Page-by-Page Animated Router Viewport */}
+        {/* Page-by-Page Router Viewport */}
         <main className="flex-1">
-          <AnimatePresence mode="wait">
+          <Suspense
+            fallback={
+              <div className="max-w-6xl mx-auto px-6 py-16 text-sm text-[#57554E]">
+                Loading MUTTEX STUDIO view...
+              </div>
+            }
+          >
             {route === '/' && (
-              <motion.div
-                key="page-home"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28 }}
-              >
+              <div>
                 {/* Split Hero Section with Dimmed 3D Studio Backdrop */}
                 <section className="relative overflow-hidden border-b border-[#E2DDD2] bg-[#FAF7F0]">
                   {/* Dimmed Studio Architectural 3D Render Backdrop */}
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0">
                     <img
-                      src="/assets/aistudio/brainstorm-studio-5_7029b9b5.jpg"
+                      src={getOptimizedThumbUrl('/assets/aistudio/brainstorm-studio-5_7029b9b5.jpg')}
                       alt=""
                       referrerPolicy="no-referrer"
+                      decoding="async"
+                      fetchPriority="high"
                       className="w-full h-full object-cover object-center opacity-35 saturate-[0.75]"
                     />
                     <div
@@ -443,9 +474,11 @@ export default function App() {
                           <div className="flex items-center gap-4">
                             {!logoError ? (
                               <img
-                                src={STUDIO_LOGO_URL}
+                                src={getOptimizedThumbUrl(STUDIO_LOGO_URL) || STUDIO_LOGO_URL}
                                 alt="MUTTEX STUDIO official emblem"
                                 referrerPolicy="no-referrer"
+                                decoding="async"
+                                fetchPriority="high"
                                 onError={() => setLogoError(true)}
                                 className="w-16 h-16 rounded-full object-cover border border-[#D8D2C5] shrink-0 animate-ambient-float shadow-xs"
                               />
@@ -531,25 +564,34 @@ export default function App() {
                             <video
                               key={activeHeroItem.src}
                               src={activeHeroItem.src}
+                              poster={getOptimizedThumbUrl(activeHeroItem.src)}
                               autoPlay
                               muted
                               loop
                               playsInline
                               controls
+                              preload="metadata"
                               aria-label={activeHeroItem.caption}
                               className="w-full h-full object-cover"
                             />
                           ) : activeHeroItem.kind === 'image' ? (
                             <img
-                              src={activeHeroItem.src}
+                              src={getOptimizedThumbUrl(activeHeroItem.src) || activeHeroItem.src}
                               alt={activeHeroItem.caption}
                               referrerPolicy="no-referrer"
+                              decoding="async"
                               className="w-full h-full object-cover"
                             />
                           ) : (
                             <InteractiveClayCompare
-                              frontSrc={activeHeroItem.frontSrc}
-                              bottomSrc={activeHeroItem.bottomSrc}
+                              frontSrc={
+                                getOptimizedThumbUrl(activeHeroItem.frontSrc) ||
+                                activeHeroItem.frontSrc
+                              }
+                              bottomSrc={
+                                getOptimizedThumbUrl(activeHeroItem.bottomSrc) ||
+                                activeHeroItem.bottomSrc
+                              }
                               frontLabel={activeHeroItem.frontLabel}
                               bottomLabel={activeHeroItem.bottomLabel}
                               title={activeHeroItem.caption}
@@ -661,9 +703,14 @@ export default function App() {
                           <div className="mt-3 flex items-center gap-3">
                             {FOUNDER_PROFILE.avatarUrl && (
                               <img
-                                src={FOUNDER_PROFILE.avatarUrl}
+                                src={
+                                  getOptimizedThumbUrl(FOUNDER_PROFILE.avatarUrl) ||
+                                  FOUNDER_PROFILE.avatarUrl
+                                }
                                 alt={FOUNDER_PROFILE.name}
                                 referrerPolicy="no-referrer"
+                                loading="lazy"
+                                decoding="async"
                                 className={`w-10 h-10 rounded-full object-cover ${FOUNDER_PROFILE.avatarObjectClass || 'object-top'} border border-[#D96214]/40 shrink-0`}
                               />
                             )}
@@ -693,9 +740,14 @@ export default function App() {
                           <div className="mt-3 flex items-center gap-3">
                             {CO_FOUNDER_PROFILE.avatarUrl && (
                               <img
-                                src={CO_FOUNDER_PROFILE.avatarUrl}
+                                src={
+                                  getOptimizedThumbUrl(CO_FOUNDER_PROFILE.avatarUrl) ||
+                                  CO_FOUNDER_PROFILE.avatarUrl
+                                }
                                 alt={CO_FOUNDER_PROFILE.name}
                                 referrerPolicy="no-referrer"
+                                loading="lazy"
+                                decoding="async"
                                 className="w-10 h-10 rounded-full object-cover object-top border border-[#D96214]/40 shrink-0"
                               />
                             )}
@@ -730,18 +782,11 @@ export default function App() {
                     </div>
                   </div>
                 </section>
-              </motion.div>
+              </div>
             )}
 
             {route === '/work' && (
-              <motion.section
-                key="page-work"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28 }}
-                className="py-14 sm:py-20"
-              >
+              <section className="py-14 sm:py-20">
                 <div className="max-w-6xl mx-auto px-6">
                   <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                     <div>
@@ -797,7 +842,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Catalog Sections Stacked Cleanly */}
+                  {/* Catalog Sections Stacked Cleanly with Progressive Loading */}
                   <div className="mt-14 space-y-16">
                     {visibleSections.length === 0 ? (
                       <div className="rounded-2xl border border-[#E2DDD2] bg-white p-12 text-center shadow-xs">
@@ -816,87 +861,82 @@ export default function App() {
                         </button>
                       </div>
                     ) : (
-                      visibleSections.map((section) => (
-                        <div key={section.id} className="pt-8 border-t border-[#E2DDD2]">
-                          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
-                            <div>
-                              <h2 className="text-2xl font-semibold text-[#1C1B18] tracking-tight">
-                                <span className="font-mono text-[#D96214] mr-2.5">
-                                  {section.code}.
-                                </span>
-                                {section.title}
-                              </h2>
-                              <p className="mt-1.5 text-sm text-[#57554E]">{section.description}</p>
-                            </div>
-                            <span className="text-xs font-mono text-[#6E6B62] tabular-nums shrink-0">
-                              {section.items.length}{' '}
-                              {section.items.length === 1 ? 'Item' : 'Items'}
-                            </span>
-                          </div>
+                      visibleSections.map((section) => {
+                        const isExpanded =
+                          Boolean(query) ||
+                          Boolean(expandedSections[section.id]);
+                        const itemsToShow = isExpanded
+                          ? section.items
+                          : section.items.slice(0, INITIAL_SECTION_ITEMS);
+                        const remaining = section.items.length - itemsToShow.length;
 
-                          <div className="mt-7 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {section.items.map((item, idx) => renderProjectCard(item, idx))}
+                        return (
+                          <div key={section.id} className="pt-8 border-t border-[#E2DDD2]">
+                            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
+                              <div>
+                                <h2 className="text-2xl font-semibold text-[#1C1B18] tracking-tight">
+                                  <span className="font-mono text-[#D96214] mr-2.5">
+                                    {section.code}.
+                                  </span>
+                                  {section.title}
+                                </h2>
+                                <p className="mt-1.5 text-sm text-[#57554E]">{section.description}</p>
+                              </div>
+                              <span className="text-xs font-mono text-[#6E6B62] tabular-nums shrink-0">
+                                {section.items.length}{' '}
+                                {section.items.length === 1 ? 'Item' : 'Items'}
+                              </span>
+                            </div>
+
+                            <div className="mt-7 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                              {itemsToShow.map((item) => renderProjectCard(item))}
+                            </div>
+
+                            {remaining > 0 && (
+                              <div className="mt-7 flex justify-center">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedSections((prev) => ({
+                                      ...prev,
+                                      [section.id]: true,
+                                    }))
+                                  }
+                                  className="px-5 py-2.5 rounded-lg border border-[#D4CFC3] hover:border-[#D96214] bg-white text-xs font-semibold text-[#1C1B18] hover:text-[#D96214] transition-colors cursor-pointer"
+                                >
+                                  Load {remaining} More {section.title} Items
+                                </button>
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
-              </motion.section>
+              </section>
             )}
 
-            {route === '/about' && (
-              <motion.div
-                key="page-about"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28 }}
-              >
-                <AboutStudioPage onNavigate={navigateTo} />
-              </motion.div>
-            )}
+            {route === '/about' && <AboutStudioPage onNavigate={navigateTo} />}
 
             {route === '/founder' && (
-              <motion.div
-                key="page-founder"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28 }}
-              >
-                <LeadershipProfilePage profile={FOUNDER_PROFILE} onNavigate={navigateTo} />
-              </motion.div>
+              <LeadershipProfilePage profile={FOUNDER_PROFILE} onNavigate={navigateTo} />
             )}
 
             {route === '/co-founder' && (
-              <motion.div
-                key="page-cofounder"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28 }}
-              >
-                <LeadershipProfilePage profile={CO_FOUNDER_PROFILE} onNavigate={navigateTo} />
-              </motion.div>
+              <LeadershipProfilePage profile={CO_FOUNDER_PROFILE} onNavigate={navigateTo} />
             )}
 
             {route === '/contact' && (
-              <motion.div
-                key="page-contact"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28 }}
-              >
-                <ContactInquiryPage
-                  initialService={inquiryInitialService}
-                  initialNotes={inquiryInitialNotes}
-                  onNavigate={navigateTo}
-                />
-              </motion.div>
+              <ContactInquiryPage
+                initialService={inquiryInitialService}
+                initialNotes={inquiryInitialNotes}
+                onNavigate={navigateTo}
+              />
             )}
-          </AnimatePresence>
+
+            {route === '/inbox' && <StudioInboxPage onNavigate={navigateTo} />}
+          </Suspense>
         </main>
 
         {/* Quiet Butter-Grey Footer with Multi-Page Links */}
@@ -939,6 +979,13 @@ export default function App() {
               >
                 Inquire
               </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('/inbox')}
+                className="hover:text-[#D96214] transition-colors cursor-pointer"
+              >
+                Owner Inbox
+              </button>
               <a
                 href="https://x.com/Muttex_Andros"
                 target="_blank"
@@ -954,11 +1001,15 @@ export default function App() {
           </div>
         </footer>
 
-        <ProjectInspectorModal
-          project={inspectedProject}
-          onClose={() => setInspectedProject(null)}
-          onRequestSimilar={handleRequestSimilar}
-        />
+        {inspectedProject && (
+          <Suspense fallback={null}>
+            <ProjectInspectorModal
+              project={inspectedProject}
+              onClose={() => setInspectedProject(null)}
+              onRequestSimilar={handleRequestSimilar}
+            />
+          </Suspense>
+        )}
       </div>
     </MotionConfig>
   );

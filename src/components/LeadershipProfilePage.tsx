@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Check, Copy, ExternalLink, Layers } from 'lucide-react';
 import { STUDIO_LOGO_URL, type StudioFounder } from '../data/studioData';
+import { getOptimizedThumbUrl } from '../utils/media';
 import type { StudioRoute } from './AboutStudioPage';
 
 interface LeadershipProfilePageProps {
@@ -40,9 +41,10 @@ export function LeadershipProfilePage({ profile, onNavigate }: LeadershipProfile
             <div className="flex items-center gap-5">
               {resolvedAvatar && !avatarError ? (
                 <img
-                  src={resolvedAvatar}
+                  src={getOptimizedThumbUrl(resolvedAvatar) || resolvedAvatar}
                   alt={profile.name}
                   referrerPolicy="no-referrer"
+                  decoding="async"
                   onError={() => setAvatarError(true)}
                   className={`w-24 h-24 rounded-full object-cover ${profile.avatarObjectClass || 'object-top'} border border-[#D96214]/45 shrink-0 shadow-xs`}
                 />

@@ -1,0 +1,161 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapOwner() {
+      return isVerifiedUser() && request.auth.token.email == 'mutstudio9@gmail.com';
+    }
+
+    function isStudioAdmin() {
+      return isBootstrapOwner()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'email',
+          'company',
+          'serviceType',
+          'targetFormat',
+          'budget',
+          'brief',
+          'status',
+          'ownerNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'email',
+          'company',
+          'serviceType',
+          'targetFormat',
+          'budget',
+          'brief',
+          'status',
+          'ownerNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id.size() >= 5
+        && data.id.size() <= 32
+        && data.id.matches('^MTX-[A-Z0-9]+$')
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 120
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.company is string
+        && data.company.size() >= 1
+        && data.company.size() <= 140
+        && data.serviceType is string
+        && data.serviceType.size() >= 2
+        && data.serviceType.size() <= 120
+        && data.targetFormat is string
+        && data.targetFormat.size() >= 2
+        && data.targetFormat.size() <= 120
+        && data.budget is string
+        && data.budget.size() >= 1
+        && data.budget.size() <= 60
+        && data.brief is string
+        && data.brief.size() >= 10
+        && data.brief.size() <= 2000
+        && data.status is string
+        && data.status in ['new', 'in_progress', 'replied', 'archived']
+        && data.ownerNote is string
+        && data.ownerNote.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.role is string
+        && data.role in ['owner', 'cofounder']
+        && data.createdAt is timestamp;
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isStudioAdmin();
+      allow list: if isStudioAdmin();
+
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().id == inquiryId
+        && incoming().status == 'new'
+        && incoming().ownerNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(inquiryId)
+        && isStudioAdmin()
+        && isValidInquiry(incoming())
+        && incoming().id == existing().id
+        && incoming().name == existing().name
+        && incoming().email == existing().email
+        && incoming().company == existing().company
+        && incoming().serviceType == existing().serviceType
+        && incoming().targetFormat == existing().targetFormat
+        && incoming().budget == existing().budget
+        && incoming().brief == existing().brief
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ownerNote', 'updatedAt']);
+
+      allow delete: if isValidId(inquiryId) && isStudioAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId)
+        && (isBootstrapOwner() || (isVerifiedUser() && request.auth.uid == userId));
+      allow list: if isBootstrapOwner();
+
+      allow create: if isValidId(userId)
+        && isBootstrapOwner()
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isBootstrapOwner()
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+
+      allow delete: if isValidId(userId) && isBootstrapOwner();
+    }
+  }
+}

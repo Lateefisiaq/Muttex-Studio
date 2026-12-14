@@ -9,8 +9,9 @@ import {
   STUDIO_MANIFEST,
   STUDIO_SERVICES,
 } from '../data/studioData';
+import { getOptimizedThumbUrl } from '../utils/media';
 
-export type StudioRoute = '/' | '/work' | '/about' | '/founder' | '/co-founder' | '/contact';
+export type StudioRoute = '/' | '/work' | '/about' | '/founder' | '/co-founder' | '/contact' | '/inbox';
 
 interface AboutStudioPageProps {
   onNavigate: (route: StudioRoute) => void;
@@ -57,9 +58,10 @@ export function AboutStudioPage({ onNavigate }: AboutStudioPageProps) {
             <div className="flex items-center gap-4">
               {!logoError ? (
                 <img
-                  src={STUDIO_LOGO_URL}
+                  src={getOptimizedThumbUrl(STUDIO_LOGO_URL) || STUDIO_LOGO_URL}
                   alt="MUTTEX STUDIO emblem"
                   referrerPolicy="no-referrer"
+                  decoding="async"
                   onError={() => setLogoError(true)}
                   className="w-16 h-16 rounded-full object-cover border border-[#D8D2C5] shrink-0"
                 />
