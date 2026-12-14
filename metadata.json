@@ -1,0 +1,8 @@
+{
+  "name": "MUTTEX STUDIO",
+  "description": "MUTTEX STUDIO: Independent 3D Production, Hard-Surface Vehicles, Character Sculpting, Animation, and 3D-Printable Deliverables.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
